@@ -2,7 +2,8 @@
  * Wrapped story page HTML
  */
 
-import { WrappedStory, formatNumber, getMessageDescriptor } from '../decoder';
+import { WrappedStory, getMessageDescriptor } from '../decoder';
+import { escapeHtml, formatNumber } from '../utils';
 
 /**
  * Generate a tangible comparison for message count
@@ -84,19 +85,6 @@ function getArchetype(story: WrappedStory): string {
     return 'Rapid Prototyper';
   }
   return 'Code Craftsman';
-}
-
-/**
- * Escape HTML to prevent XSS
- */
-function escapeHtml(str: string): string {
-  if (!str) return '';
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
 }
 
 /**
