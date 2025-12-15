@@ -2,16 +2,18 @@
  * Claude Code Wrapped - Cloudflare Worker
  *
  * Routes:
- * - GET /           - Landing page
- * - GET /:year/:data - Wrapped story page
+ * - GET /              - Landing page
+ * - GET /:year/:data   - Wrapped story page
  * - GET /og/:year/:data.png - Open Graph image
+ * - GET /thread-map?d= - Thread Map visualization
  */
 
 import { Hono } from 'hono';
 import { cache } from 'hono/cache';
 import { renderLandingPage } from './pages/landing';
 import { renderWrappedPage, renderErrorPage } from './pages/wrapped';
-import { decodeWrappedStory, validateStory } from './decoder';
+import { renderThreadMapPage, renderThreadMapErrorPage } from './pages/thread-map';
+import { decodeWrappedStory, validateStory, decodeThreadMap, validateThreadMap } from './decoder';
 import { generateOgImage, getOgImageContentType } from './og';
 
 type Bindings = {
@@ -28,6 +30,34 @@ app.get('/', (c) => {
 // Health check
 app.get('/health', (c) => {
   return c.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+// Thread Map page
+app.get('/thread-map', (c) => {
+  const encodedData = c.req.query('d');
+
+  if (!encodedData) {
+    return c.html(renderThreadMapErrorPage('Missing data parameter. Generate a Thread Map URL using: claude-history thread-map --format url'), 400);
+  }
+
+  // Decode thread map
+  let map;
+  try {
+    map = decodeThreadMap(encodedData);
+  } catch (error) {
+    return c.html(renderThreadMapErrorPage('Invalid Thread Map URL. The data could not be decoded.'), 400);
+  }
+
+  // Validate
+  const validation = validateThreadMap(map);
+  if (!validation.valid) {
+    return c.html(renderThreadMapErrorPage(validation.error || 'Invalid data'), 400);
+  }
+
+  return c.html(renderThreadMapPage({
+    map,
+    encodedData,
+  }));
 });
 
 // OG Image endpoint
